@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="es-MX" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: panel('servicios', 'Servicios', 'Servicios', 'Consulta los lavados por encargo y de autoservicio.', 'Operación', ~{::contenido})}">
+<body>
+<th:block th:fragment="contenido">
+    <section class="panel" aria-label="Lista de servicios">
+        <form id="service-filters" class="filters" role="search">
+            <label class="search-field">
+                <span class="sr-only">Buscar por folio o cliente</span>
+                <svg class="icon" aria-hidden="true"><use href="#icon-search"/></svg>
+                <input type="search" name="query" placeholder="Buscar por folio o cliente">
+            </label>
+            <label class="filter-select"><span>Estado</span><select name="state">
+                <option value="">Todos</option><option value="pending">En cola</option><option value="washing">En proceso</option>
+                <option value="ready">Listo</option><option value="delivered">Entregado</option>
+            </select></label>
+        </form>
+        <div id="services-list"></div>
+        <p class="panel-footer results-info" id="service-count" aria-live="polite"></p>
+    </section>
+</th:block>
+</body>
+</html>

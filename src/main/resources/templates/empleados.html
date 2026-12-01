@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="es-MX" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: panel('empleados', 'Empleados', 'Empleados', 'Consulta los puestos y usuarios del equipo.', 'Administración', ~{::contenido})}">
+<body>
+<th:block th:fragment="contenido">
+    <section class="panel" aria-labelledby="directory-title">
+        <div class="panel-heading"><h2 id="directory-title">Personal de la sucursal</h2></div>
+        <div id="directory-table"></div>
+    </section>
+</th:block>
+</body>
+</html>

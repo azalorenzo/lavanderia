@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="es-MX" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: panel('maquinas', 'Máquinas', 'Máquinas', 'Revisa qué equipos están ocupados, disponibles o fuera de servicio.', 'Operación', ~{::contenido})}">
+<body>
+<th:block th:fragment="contenido">
+    <section id="machine-grid" class="machine-grid" aria-label="Máquinas de la sucursal"></section>
+</th:block>
+</body>
+</html>

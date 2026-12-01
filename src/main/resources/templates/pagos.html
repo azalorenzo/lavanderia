@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="es-MX" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: panel('pagos', 'Pagos', 'Pagos', 'Consulta los cobros registrados en la jornada.', 'Operación', ~{::contenido})}">
+<body>
+<th:block th:fragment="contenido">
+    <section class="panel" aria-labelledby="directory-title">
+        <div class="panel-heading"><h2 id="directory-title">Cobros de la jornada</h2></div>
+        <div id="directory-table"></div>
+    </section>
+</th:block>
+</body>
+</html>
