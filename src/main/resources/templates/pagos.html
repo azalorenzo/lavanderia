@@ -1,11 +1,24 @@
 <!doctype html>
 <html lang="es-MX" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layout :: panel('pagos', 'Pagos', 'Pagos', 'Consulta los cobros registrados en la jornada.', 'Operación', ~{::contenido})}">
+      th:replace="~{layout :: panel('pagos', 'Pagos', 'Pagos', 'Consulta los cobros de la jornada y los servicios sin pago.', 'Operación', ~{::contenido})}">
 <body>
 <th:block th:fragment="contenido">
-    <section class="panel" aria-labelledby="directory-title">
-        <div class="panel-heading"><h2 id="directory-title">Cobros de la jornada</h2></div>
-        <div id="directory-table"></div>
+    <section class="panel" aria-labelledby="directory-title"
+             th:with="sinPago=${param.vista != null and param.vista[0] == 'sin-pago'}">
+        <div class="panel-heading"><div>
+            <h2 id="directory-title" th:text="${sinPago ? 'Servicios sin pago' : 'Cobros de la jornada'}">Cobros de la jornada</h2>
+            <p th:if="${sinPago}">Servicios no cancelados sin ningún cobro registrado.</p>
+        </div></div>
+        <nav class="filters" aria-label="Vistas de pagos">
+            <a class="button" th:href="@{/pagos}" th:classappend="${sinPago ? 'button-secondary' : 'button-primary'}"
+               th:attr="aria-current=${sinPago ? null : 'page'}">Cobros de hoy</a>
+            <a class="button" th:href="@{/pagos(vista='sin-pago')}" th:classappend="${sinPago ? 'button-primary' : 'button-secondary'}"
+               th:attr="aria-current=${sinPago ? 'page' : null}">Servicios sin pago</a>
+        </nav>
+        <div id="directory-table" aria-live="polite"
+             th:attr="data-url=${sinPago} ? @{/api/pagos/servicios-sin-pago} : @{/api/pagos},data-unpaid=${sinPago}">
+            <p class="empty-state">Cargando datos…</p>
+        </div>
     </section>
 </th:block>
 </body>

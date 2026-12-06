@@ -10,7 +10,8 @@
     <link rel="stylesheet" href="/css/lavanderia.css" th:href="@{/css/lavanderia.css}">
     <script type="module" src="/js/panel.js" th:src="@{/js/panel.js}"></script>
 </head>
-<body th:attr="data-page=${route},data-services-path=@{/servicios}">
+<body th:with="datosReales=${route == 'servicios' or route == 'clientes' or route == 'pagos'}"
+      th:attr="data-page=${route},data-summary-path=@{/resumen}">
 <svg class="symbol-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <symbol id="icon-dashboard" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1"/><rect x="13.5" y="3.5" width="7" height="7" rx="1"/><rect x="3.5" y="13.5" width="7" height="7" rx="1"/><rect x="13.5" y="13.5" width="7" height="7" rx="1"/></symbol>
     <symbol id="icon-orders" viewBox="0 0 24 24"><rect x="5" y="4.5" width="14" height="16" rx="2"/><path d="M9 4.5v-1h6v1M9 10h6m-6 4h6m-6 3h3"/></symbol>
@@ -63,7 +64,7 @@
     <div class="workspace">
         <header class="topbar">
             <div class="breadcrumbs"><span id="section-label" th:text="${group}">Operación</span><svg class="icon" aria-hidden="true"><use href="#icon-chevron"/></svg><strong id="current-view" th:text="${label}">Resumen</strong></div>
-            <span class="demo-label">Datos de ejemplo</span>
+            <span class="demo-label" th:unless="${datosReales}">Datos de ejemplo</span>
         </header>
         <main id="main-content" class="content">
             <header class="page-heading">
@@ -72,12 +73,12 @@
                     <h1 id="page-title" th:text="${heading}" tabindex="-1">Resumen de operación</h1>
                     <p id="page-description" th:text="${description}" class="page-description">Servicios, máquinas y cobros de la jornada.</p>
                 </div>
-                <button class="button button-primary" type="button" data-new-service>
+                <button class="button button-primary" type="button" data-new-service th:unless="${datosReales}">
                     <svg class="icon" aria-hidden="true"><use href="#icon-plus"/></svg> Nuevo servicio
                 </button>
             </header>
             <div id="view" th:insert="${content}"></div>
-            <noscript><p>Activa JavaScript para ver los datos de ejemplo y usar los formularios.</p></noscript>
+            <noscript><p>Activa JavaScript para ver los datos del panel.</p></noscript>
         </main>
     </div>
 </div>

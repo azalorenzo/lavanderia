@@ -3,9 +3,19 @@
       th:replace="~{layout :: panel('clientes', 'Clientes', 'Clientes', 'Directorio de clientes y datos de contacto.', 'Administración', ~{::contenido})}">
 <body>
 <th:block th:fragment="contenido">
-    <section class="panel" aria-labelledby="directory-title">
+    <section class="panel" aria-labelledby="directory-title"
+             th:with="soloAmbos=${param.filtro != null and param.filtro[0] == 'ambos'}">
         <div class="panel-heading"><h2 id="directory-title">Directorio de clientes</h2></div>
-        <div id="directory-table"></div>
+        <nav class="filters" aria-label="Filtro de clientes">
+            <a class="button" th:href="@{/clientes}" th:classappend="${soloAmbos ? 'button-secondary' : 'button-primary'}"
+               th:attr="aria-current=${soloAmbos ? null : 'page'}">Todos</a>
+            <a class="button" th:href="@{/clientes(filtro='ambos')}" th:classappend="${soloAmbos ? 'button-primary' : 'button-secondary'}"
+               th:attr="aria-current=${soloAmbos ? 'page' : null}">Usaron ambos tipos de servicio</a>
+        </nav>
+        <div id="directory-table" aria-live="polite"
+             th:attr="data-url=${soloAmbos} ? @{/api/clientes/ambos-tipos} : @{/api/clientes}">
+            <p class="empty-state">Cargando clientes…</p>
+        </div>
     </section>
 </th:block>
 </body>

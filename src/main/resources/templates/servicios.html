@@ -13,9 +13,12 @@
             <label class="filter-select"><span>Estado</span><select name="state">
                 <option value="">Todos</option><option value="pending">En cola</option><option value="washing">En proceso</option>
                 <option value="ready">Listo</option><option value="delivered">Entregado</option>
+                <option value="cancelled">Cancelado</option>
             </select></label>
         </form>
-        <div id="services-list"></div>
+        <div id="services-list" th:attr="data-url=@{/api/servicios}" aria-live="polite">
+            <p class="empty-state">Cargando servicios…</p>
+        </div>
         <p class="panel-footer results-info" id="service-count" aria-live="polite"></p>
     </section>
 </th:block>

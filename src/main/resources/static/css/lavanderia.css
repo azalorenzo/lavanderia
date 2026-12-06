@@ -128,7 +128,7 @@ button { cursor: pointer; }
 .status-pending, .status-busy { background: #f4ebd7; color: #755115; }
 .status-washing { background: #e8ede2; color: #465d3e; }
 .status-ready, .status-available { background: #e6efdf; color: #365738; }
-.status-offline { background: #f4e8e1; color: #82513c; }
+.status-offline, .status-cancelled { background: #f4e8e1; color: #82513c; }
 .empty-state { padding: 34px 19px; color: var(--muted); }
 
 .machine-list { padding: 0 19px; margin: 0; list-style: none; }

@@ -1,8 +1,11 @@
-import { clients, employees, machines, payments, services as exampleServices } from "./ejemplos.js";
+import { employees, machines, payments, services as exampleServices } from "./ejemplos.js";
 
 const statusLabels = {
-    pending: "En cola", washing: "En proceso", ready: "Listo", delivered: "Entregado",
+    pending: "En cola", washing: "En proceso", ready: "Listo", delivered: "Entregado", cancelled: "Cancelado",
     available: "Disponible", busy: "En uso", offline: "Fuera de servicio"
+};
+const serviceStates = {
+    Pendiente: "pending", "En proceso": "washing", Listo: "ready", Entregado: "delivered", Cancelado: "cancelled"
 };
 
 const byId = (id) => document.getElementById(id);
@@ -13,14 +16,17 @@ const sidebar = mainNavigation.closest(".sidebar");
 const newServiceDialog = byId("new-service-dialog");
 const serviceDialog = byId("service-dialog");
 const serviceFilters = byId("service-filters");
-const { page, servicesPath } = document.body.dataset;
+const { page, summaryPath } = document.body.dataset;
 const currency = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN", maximumFractionDigits: 0 });
-const timeFormat = new Intl.DateTimeFormat("es-MX", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+const moneyFormat = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });
+const timeFormat = new Intl.DateTimeFormat("es-MX", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "America/Mexico_City" });
+const deliveryFormat = new Intl.DateTimeFormat("es-MX", { dateStyle: "short", timeStyle: "short", timeZone: "America/Mexico_City" });
 const svgNamespace = "http://www.w3.org/2000/svg";
 const demoKey = "lavanderia.servicios-demo";
 const flashKey = "lavanderia.ultimo-servicio";
 let demoServices = readDemoServices(performance.getEntriesByType("navigation")[0]?.type === "reload");
-let services = [...demoServices, ...exampleServices];
+let summaryServices = [...demoServices, ...exampleServices];
+let serviceRecords;
 let notificationTimer;
 
 function readDemoServices(reset = false) {
@@ -87,14 +93,19 @@ function table(headers, rows, label, className = "") {
 }
 
 function serviceTable(records, label) {
+    const realServices = page === "servicios";
+    const columns = ["Folio", "Cliente", "Tipo", "Estado", realServices ? "Entrega" : "Hora"];
+    if (realServices) columns.push("Importe");
     const rows = records.map((service) => {
         const link = element("button", "order-link", serviceCode(service.id));
         link.type = "button";
         link.dataset.serviceId = service.id;
         link.setAttribute("aria-label", "Ver detalle de " + serviceCode(service.id));
-        return [link, service.client, service.type, statusBadge(service.state), element("span", "nowrap", service.time)];
+        const cells = [link, service.client, service.type, statusBadge(service.state), element("span", "nowrap", service.time)];
+        if (realServices) cells.push(moneyFormat.format(service.total));
+        return cells;
     });
-    return table(["Folio", "Cliente", "Tipo", "Estado", "Hora"], rows, label, "table-services");
+    return table(columns, rows, label, "table-services");
 }
 
 function machineIcon() {
@@ -108,8 +119,8 @@ function machineDescription(machine) {
 }
 
 function renderSummary() {
-    const open = services.filter((service) => ["pending", "washing"].includes(service.state)).length;
-    const ready = services.filter((service) => service.state === "ready").length;
+    const open = summaryServices.filter((service) => ["pending", "washing"].includes(service.state)).length;
+    const ready = summaryServices.filter((service) => service.state === "ready").length;
     const inUse = machines.filter((machine) => machine.state === "busy").length;
     const available = machines.filter((machine) => machine.state === "available").length;
     const total = payments.reduce((sum, payment) => sum + payment.amount, 0);
@@ -119,7 +130,7 @@ function renderSummary() {
     byId("metric-ready").textContent = ready;
     byId("metric-paid").textContent = currency.format(total);
     byId("payment-note").textContent = `${payments.length} ${payments.length === 1 ? "pago registrado" : "pagos registrados"}`;
-    byId("recent-services").replaceChildren(serviceTable(services.slice(0, 6), "Servicios recientes"));
+    byId("recent-services").replaceChildren(serviceTable(summaryServices.slice(0, 6), "Servicios recientes"));
     const recentMachines = machines.slice(0, 4).map((machine) => {
         const row = element("li");
         const summary = element("div");
@@ -135,16 +146,43 @@ function normalize(value) {
 }
 
 function renderServices() {
+    if (!serviceRecords) return;
     const values = new FormData(serviceFilters);
     const query = normalize(values.get("query"));
     const state = values.get("state");
-    const matches = services.filter((service) => {
+    const matches = serviceRecords.filter((service) => {
         const searchable = normalize(`${serviceCode(service.id)} ${service.client}`);
         return searchable.includes(query) && (!state || service.state === state);
     });
-    const content = matches.length ? serviceTable(matches, "Servicios") : element("p", "empty-state", "No hay servicios que coincidan con la búsqueda.");
+    const emptyMessage = serviceRecords.length ? "No hay servicios que coincidan con la búsqueda." : "No hay servicios registrados.";
+    const content = matches.length ? serviceTable(matches, "Servicios") : element("p", "empty-state", emptyMessage);
     byId("services-list").replaceChildren(content);
     byId("service-count").textContent = `${matches.length} ${matches.length === 1 ? "servicio" : "servicios"}`;
+}
+
+async function loadRows(container) {
+    const response = await fetch(container.dataset.url);
+    if (!response.ok) throw new Error("Error al consultar los datos");
+    return response.json();
+}
+
+async function loadServices() {
+    const container = byId("services-list");
+    try {
+        const data = await loadRows(container);
+        serviceRecords = data.map((service) => ({
+            id: service.id_servicio,
+            client: service.cliente || "Sin cliente",
+            type: service.tipo,
+            state: serviceStates[service.estado],
+            time: service.fecha_entrega == null ? "Sin programar" : deliveryFormat.format(new Date(service.fecha_entrega)),
+            items: service.observaciones,
+            total: service.total
+        }));
+        renderServices();
+    } catch {
+        container.replaceChildren(element("p", "empty-state", "No se pudieron cargar los servicios."));
+    }
 }
 
 function renderMachines() {
@@ -158,17 +196,36 @@ function renderMachines() {
     byId("machine-grid").append(...cards);
 }
 
-function renderDirectory(route) {
+async function loadDirectory() {
+    const container = byId("directory-table");
     const directories = {
-        clientes: { columns: ["Clave", "Nombre", "Correo"], rows: clients },
-        empleados: { columns: ["Clave", "Nombre", "Puesto", "Usuario"], rows: employees },
+        clientes: {
+            columns: ["Clave", "Nombre", "Correo"],
+            row: (client) => [client.id_cliente, `${client.nombre} ${client.apellidos}`, client.correo ?? "—"],
+            empty: "No hay clientes para este filtro."
+        },
         pagos: {
             columns: ["Folio de pago", "Servicio", "Método", "Importe", "Hora"],
-            rows: payments.map((payment) => [payment.code, serviceCode(payment.service), payment.method, currency.format(payment.amount), payment.time])
+            row: (payment) => ["P-" + String(payment.id_pago).padStart(3, "0"), serviceCode(payment.id_servicio),
+                payment.metodo_pago, moneyFormat.format(payment.monto), timeFormat.format(new Date(payment.fecha_pago))],
+            empty: "No hay cobros registrados hoy."
+        },
+        sinPago: {
+            columns: ["Folio", "Tipo", "Estado"],
+            row: (service) => [serviceCode(service.id_servicio), service.tipo, statusBadge(serviceStates[service.estado])],
+            empty: "No hay servicios sin pago."
         }
     };
-    const directory = directories[route];
-    byId("directory-table").append(table(directory.columns, directory.rows, byId("directory-title").textContent));
+    const directory = directories[container.dataset.unpaid === "true" ? "sinPago" : page];
+    try {
+        const data = await loadRows(container);
+        const title = byId("directory-title").textContent;
+        container.replaceChildren(data.length
+            ? table(directory.columns, data.map(directory.row), title)
+            : element("p", "empty-state", directory.empty));
+    } catch {
+        container.replaceChildren(element("p", "empty-state", "No se pudieron cargar los datos."));
+    }
 }
 
 function setMenu(expanded) {
@@ -184,13 +241,17 @@ function redirectLegacyLink() {
 }
 
 function showServiceDetail(id) {
-    const service = services.find((entry) => entry.id === id);
+    const realServices = page === "servicios";
+    const records = realServices ? serviceRecords : summaryServices;
+    const service = records?.find((entry) => entry.id === id);
     if (!service) return;
     byId("service-detail-title").textContent = serviceCode(service.id);
     const fields = [
         ["Cliente", service.client], ["Tipo", service.type], ["Estado", statusBadge(service.state)],
-        ["Hora de registro", service.time], ["Carga", service.items || "Sin detalle"]
+        [realServices ? "Entrega" : "Hora de registro", service.time],
+        [realServices ? "Observaciones" : "Carga", service.items || "Sin detalle"]
     ];
+    if (realServices) fields.push(["Importe", moneyFormat.format(service.total)]);
     const details = fields.map(([label, value]) => {
         const row = element("div");
         const data = element("dd");
@@ -229,11 +290,10 @@ if (page === "resumen") {
 window.addEventListener("pageshow", (event) => {
     if (!event.persisted) return;
     demoServices = readDemoServices();
-    services = [...demoServices, ...exampleServices];
+    summaryServices = [...demoServices, ...exampleServices];
     if (page === "resumen") renderSummary();
-    if (page === "servicios") renderServices();
 });
-document.querySelector("[data-new-service]").addEventListener("click", () => newServiceDialog.showModal());
+document.querySelector("[data-new-service]")?.addEventListener("click", () => newServiceDialog.showModal());
 document.querySelectorAll("[data-dismiss]").forEach((button) => {
     button.addEventListener("click", () => button.closest("dialog").close());
 });
@@ -254,26 +314,22 @@ serviceForm.addEventListener("submit", (event) => {
         clientInput.reportValidity();
         return;
     }
-    const id = services[0].id + 1;
+    const id = summaryServices[0].id + 1;
     const entry = { id, client, type: values.get("type"), state: "pending", time: timeFormat.format(new Date()), items: values.get("items").trim() };
     demoServices.unshift(entry);
-    services.unshift(entry);
+    summaryServices.unshift(entry);
     serviceForm.reset();
     newServiceDialog.close();
     const message = "Servicio " + serviceCode(id) + " agregado a la demostración.";
     try {
         sessionStorage.setItem(demoKey, JSON.stringify(demoServices));
-        if (page !== "servicios") {
+        if (page !== "resumen") {
             sessionStorage.setItem(flashKey, message);
-            window.location.assign(servicesPath);
+            window.location.assign(summaryPath);
             return;
         }
     } catch {
         // The demonstration can still keep changes in memory for this page.
-    }
-    if (page === "servicios") {
-        serviceFilters.reset();
-        renderServices();
     }
     if (page === "resumen") renderSummary();
     notify(message);
@@ -283,10 +339,6 @@ if (page === "resumen") {
     const dateLabel = byId("current-date");
     dateLabel.append(icon("calendar"), new Intl.DateTimeFormat("es-MX", { weekday: "long", day: "numeric", month: "long" }).format(new Date()));
     renderSummary();
-} else if (page === "servicios") {
-    serviceFilters.addEventListener("input", renderServices);
-    serviceFilters.addEventListener("submit", (event) => event.preventDefault());
-    renderServices();
     try {
         const message = sessionStorage.getItem(flashKey);
         if (message) {
@@ -296,8 +348,14 @@ if (page === "resumen") {
     } catch {
         // There is no pending notification when session storage is unavailable.
     }
+} else if (page === "servicios") {
+    serviceFilters.addEventListener("input", renderServices);
+    serviceFilters.addEventListener("submit", (event) => event.preventDefault());
+    loadServices();
+} else if (page === "clientes" || page === "pagos") {
+    loadDirectory();
 } else if (page === "maquinas") {
     renderMachines();
-} else {
-    renderDirectory(page);
+} else if (page === "empleados") {
+    byId("directory-table").append(table(["Clave", "Nombre", "Puesto", "Usuario"], employees, byId("directory-title").textContent));
 }
