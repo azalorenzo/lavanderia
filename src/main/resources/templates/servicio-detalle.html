@@ -14,6 +14,7 @@
                 <div><dt>Entrega</dt><dd th:text="${formato.fecha(servicio.fecha_entrega)}"></dd></div>
                 <div><dt>Observaciones</dt><dd th:text="${#strings.isEmpty(servicio.observaciones) ? '—' : servicio.observaciones}"></dd></div>
             </dl>
+            <p class="hint" th:if="${faltaPagoParaEntregar}">El servicio necesita un pago registrado antes de entregarse.</p>
             <form th:if="${accion != null}" method="post" th:action="@{/servicios/{id}/estado(id=${servicio.id_servicio})}">
                 <input type="hidden" name="estado" th:value="${servicio.estado}">
                 <button class="button" type="submit" th:text="${accion}"></button>
@@ -41,7 +42,7 @@
                 </select></label>
                 <div class="form-actions"><button class="button primary" type="submit">Registrar pago completo</button></div>
             </form>
-            <form th:if="${servicio.pagado}" method="post" th:action="@{/api/servicios/{id}/pago/metodo(id=${servicio.id_servicio})}">
+            <form th:if="${servicio.pagado and servicio.estado != 'Entregado'}" method="post" th:action="@{/api/servicios/{id}/pago/metodo(id=${servicio.id_servicio})}">
                 <label>Método de pago<select name="metodo" required>
                     <option th:each="m : ${metodos}" th:value="${m}" th:text="${m}"
                             th:selected="${m == servicio.metodo_pago}"></option>

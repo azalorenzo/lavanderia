@@ -21,6 +21,7 @@ import java.text.Normalizer;
 import java.text.NumberFormat;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
@@ -64,11 +65,17 @@ class OperacionesController {
     String servicios(@RequestParam(defaultValue = "") String query,
                      @RequestParam(defaultValue = "") String estado, Model model) {
         String buscar = normalizar(query);
-        var filas = service.obtenerServicios().stream()
-                .filter(s -> estado.isBlank() || estado.equals(s.get("estado")))
-                .filter(s -> normalizar(FORMATO.servicio((Number) s.get("id_servicio")) + " " + s.get("cliente"))
-                        .contains(buscar))
-                .toList();
+        List<Map<String, Object>> filas = new ArrayList<>();
+        for (Map<String, Object> servicio : service.obtenerServicios()) {
+            if (!estado.isBlank() && !estado.equals(servicio.get("estado"))) {
+                continue;
+            }
+            String folio = FORMATO.servicio((Number) servicio.get("id_servicio"));
+            String texto = normalizar(folio + " " + servicio.get("cliente"));
+            if (texto.contains(buscar)) {
+                filas.add(servicio);
+            }
+        }
         model.addAttribute("servicios", filas);
         model.addAttribute("estados", ESTADOS);
         model.addAttribute("query", query);
@@ -88,12 +95,17 @@ class OperacionesController {
             case "Listo" -> "Marcar como entregado";
             default -> null;
         };
+        boolean pagado = Boolean.TRUE.equals(fila.get("pagado"));
+        boolean vaAEntregar = "Listo".equals(estado) || (esAutoservicio && "En proceso".equals(estado));
+        boolean faltaPagoParaEntregar = vaAEntregar && !pagado;
+
         model.addAttribute("servicio", fila);
         model.addAttribute("partidas", service.obtenerDetalleServicio(id, esAutoservicio));
         model.addAttribute("autoservicio", esAutoservicio);
-        model.addAttribute("accion", accion);
+        model.addAttribute("accion", faltaPagoParaEntregar ? null : accion);
+        model.addAttribute("faltaPagoParaEntregar", faltaPagoParaEntregar);
         model.addAttribute("puedeCobrar", !esAutoservicio && ((BigDecimal) fila.get("saldo")).signum() > 0);
-        model.addAttribute("eliminable", service.puedeEliminarServicio(fila, Boolean.TRUE.equals(fila.get("pagado"))));
+        model.addAttribute("eliminable", service.puedeEliminarServicio(fila, pagado));
         model.addAttribute("metodos", lavanderiaService.METODOS_PAGO);
         return "servicio-detalle";
     }
@@ -184,8 +196,10 @@ class OperacionesController {
 
     // Quita acentos y pasa el texto a minúsculas para facilitar la búsqueda.
     private String normalizar(String texto) {
-        return Normalizer.normalize(texto, Normalizer.Form.NFD).replaceAll("\\p{M}", "")
-                .strip().toLowerCase(Locale.ROOT);
+        String textoDescompuesto = Normalizer.normalize(texto, Normalizer.Form.NFD);
+        String sinAcentos = textoDescompuesto.replaceAll("\\p{M}", "");
+        String recortado = sinAcentos.strip();
+        return recortado.toLowerCase(Locale.ROOT);
     }
 
     public static final class Formato {

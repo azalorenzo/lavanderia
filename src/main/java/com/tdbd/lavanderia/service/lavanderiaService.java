@@ -187,10 +187,17 @@ public class lavanderiaService {
         }
     }
 
-    // Rúbrica 6.2. El UPDATE dispara la bitácora de pagos en PostgreSQL.
+    // Rúbrica 6.2. La corrección antes de la entrega queda registrada en la bitácora.
+    @Transactional
     public boolean corregirMetodoPago(int id, String metodo) {
         validarMetodoPago(metodo);
         try {
+            var servicio = buscarFila("SELECT estado FROM lavanderia.servicio WHERE id_servicio = ? FOR UPDATE",
+                    id, "No se encontró el servicio.");
+            if ("Entregado".equals(servicio.get("estado"))) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        "No se puede corregir el método de pago de un servicio entregado.");
+            }
             return jdbcTemplate.update("""
                     UPDATE lavanderia.pago SET metodo_pago = ?
                     WHERE id_servicio = ? AND metodo_pago IS DISTINCT FROM ?

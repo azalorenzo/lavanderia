@@ -9,12 +9,12 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 @Service
 public class OperacionesService {
@@ -83,7 +83,10 @@ public class OperacionesService {
         jdbcTemplate.query("SELECT id_cliente, telefono FROM lavanderia.cliente", fila -> {
             telefonos.put(fila.getInt("id_cliente"), fila.getString("telefono"));
         });
-        clientes.forEach(fila -> fila.put("telefono", telefonos.get(fila.get("id_cliente"))));
+        for (Map<String, Object> cliente : clientes) {
+            String telefono = telefonos.get(cliente.get("id_cliente"));
+            cliente.put("telefono", telefono);
+        }
         return clientes;
     }
 
@@ -95,12 +98,19 @@ public class OperacionesService {
     // Reúne los servicios sin pagar y muestra cuánto debe cada uno.
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public List<Map<String, Object>> obtenerServiciosSinPago() {
-        Set<Object> pendientes = consultas.obtenerServiciosSinPago().stream()
-                .map(fila -> fila.get("id_servicio")).collect(Collectors.toSet());
-        var filas = consultas.obtenerServicios().stream()
-                .filter(fila -> pendientes.contains(fila.get("id_servicio"))).toList();
-        filas.forEach(this::redondearTotal);
-        return filas;
+        Set<Object> pendientes = new HashSet<>();
+        for (Map<String, Object> servicio : consultas.obtenerServiciosSinPago()) {
+            pendientes.add(servicio.get("id_servicio"));
+        }
+
+        List<Map<String, Object>> filas = new ArrayList<>();
+        for (Map<String, Object> servicio : consultas.obtenerServicios()) {
+            if (pendientes.contains(servicio.get("id_servicio"))) {
+                redondearTotal(servicio);
+                filas.add(servicio);
+            }
+        }
+        return List.copyOf(filas);
     }
 
     // Redondea el total a dos decimales.
@@ -140,7 +150,11 @@ public class OperacionesService {
             case "Listo" -> "Entregado";
             default -> throw new ResponseStatusException(HttpStatus.CONFLICT, "El servicio ya está cerrado.");
         };
-        if (autoservicio && "Entregado".equals(siguiente)) {
+        boolean pasaAEntregado = "Entregado".equals(siguiente);
+        if (pasaAEntregado && !tienePago(id)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Registra el pago antes de entregar el servicio.");
+        }
+        if (autoservicio && pasaAEntregado) {
             consultas.finalizarAutoservicio(id);
             return;
         }
@@ -155,13 +169,17 @@ public class OperacionesService {
     @Transactional
     public void eliminarServicio(int id) {
         var servicio = bloquearServicio(id);
-        boolean pagado = Boolean.TRUE.equals(jdbcTemplate.queryForObject(
-                "SELECT EXISTS (SELECT 1 FROM lavanderia.pago WHERE id_servicio = ?)", Boolean.class, id));
-        if (!puedeEliminarServicio(servicio, pagado)) {
+        if (!puedeEliminarServicio(servicio, tienePago(id))) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "Solo se pueden eliminar encargos pendientes o cancelados que no tengan pago.");
         }
         jdbcTemplate.update("DELETE FROM lavanderia.servicio WHERE id_servicio = ?", id);
+    }
+
+    // Comprueba si el servicio ya tiene un pago registrado.
+    private boolean tienePago(int id) {
+        return Boolean.TRUE.equals(jdbcTemplate.queryForObject(
+                "SELECT EXISTS (SELECT 1 FROM lavanderia.pago WHERE id_servicio = ?)", Boolean.class, id));
     }
 
     // Revisa si el encargo sigue pendiente o está cancelado y aún no tiene pago.

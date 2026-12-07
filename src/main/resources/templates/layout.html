@@ -24,15 +24,18 @@
     <div class="workspace">
         <nav class="navbar" aria-label="Cuenta" th:if="${cuenta != null}">
             <div class="navbar-inner">
-                <div class="account">
-                    <div class="account-name">
-                        <strong th:text="${cuenta.nombre}"></strong>
-                        <span class="account-meta"><span th:text="${cuenta.username}"></span><span class="account-role" th:text="${cuenta.rol}"></span></span>
-                    </div>
-                    <form method="post" th:action="@{/logout}">
+                <details class="account">
+                    <summary class="account-toggle">
+                        <span class="account-name">
+                            <strong th:text="${cuenta.nombre}"></strong>
+                            <span class="account-meta"><span th:text="${cuenta.username}"></span><span class="account-role" th:text="${cuenta.rol}"></span></span>
+                        </span>
+                        <span class="account-chevron" aria-hidden="true"></span>
+                    </summary>
+                    <form class="account-menu" method="post" th:action="@{/logout}">
                         <button class="button" type="submit">Cerrar sesión</button>
                     </form>
-                </div>
+                </details>
             </div>
         </nav>
         <main id="contenido" class="content">
