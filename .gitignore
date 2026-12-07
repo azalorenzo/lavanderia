@@ -32,3 +32,4 @@ build/
 ### VS Code ###
 .vscode/
 /.env
+/scripts/script 7 - quitar puesto de empleado.sql

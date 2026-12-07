@@ -38,12 +38,3 @@ psql -U postgres -d lavanderia_bd -v ON_ERROR_STOP=1 -f "scripts/script 4 - dato
 El script 4 es opcional y se ejecuta una sola vez sobre las tablas vacías.
 
 Si usas pgAdmin, abre el Query Tool de `postgres` y ejecuta `CREATE DATABASE lavanderia_bd;` por separado. Ejecuta el resto del script 1 ahí mismo si faltan los usuarios y roles. Luego abre el Query Tool de `lavanderia_bd` y ejecuta los scripts 2, 3 y 4 en orden.
-
-## Actualizar una base existente
-
-Si la tabla de empleados todavía tiene la columna `puesto`, ejecuta el script 7
-en `lavanderia_bd` antes de iniciar la versión nueva de la aplicación.
-
-```powershell
-psql -U postgres -d lavanderia_bd -v ON_ERROR_STOP=1 -f "scripts/script 7 - quitar puesto de empleado.sql"
-```
