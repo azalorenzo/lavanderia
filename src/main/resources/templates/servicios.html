@@ -7,7 +7,7 @@
         <a class="button" th:href="@{/servicios}" th:classappend="${listosPagados != true ? 'selected' : ''}"
            th:attr="aria-current=${listosPagados != true ? 'page' : null}">Todos los servicios</a>
         <a class="button" th:href="@{/servicios/listos-pagados}" th:classappend="${listosPagados == true ? 'selected' : ''}"
-           th:attr="aria-current=${listosPagados == true ? 'page' : null}">Listos y pagados</a>
+           th:attr="aria-current=${listosPagados == true ? 'page' : null}">Encargos listos y pagados</a>
     </nav>
     <section class="panel">
         <div class="panel-heading">

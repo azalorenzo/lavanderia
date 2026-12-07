@@ -113,9 +113,9 @@ INSERT INTO servicio (id_servicio, tipo, estado, fecha_entrega, observaciones, i
     (20, 'Autoservicio', 'Listo', CURRENT_TIMESTAMP - INTERVAL '39 hours 15 minutes', 'Ciclo de lavado en máquina 20', 20, 2);
 
 INSERT INTO servicio (id_servicio, tipo, estado, fecha_entrega, observaciones, id_cliente, id_empleado) VALUES
-    (21, 'Por encargo', 'Entregado', CURRENT_TIMESTAMP - INTERVAL '2 hours', 'Detalle del encargo: Ropa de color', 1, 1),
-    (22, 'Por encargo', 'Entregado', CURRENT_TIMESTAMP - INTERVAL '4 hours', 'Detalle del encargo: Ropa blanca', 2, 2),
-    (23, 'Por encargo', 'Entregado', CURRENT_TIMESTAMP - INTERVAL '6 hours', 'Detalle del encargo: Ropa delicada', 3, 2),
+    (21, 'Por encargo', 'Listo', NULL, 'Detalle del encargo: Ropa de color', 1, 1),
+    (22, 'Por encargo', 'Listo', NULL, 'Detalle del encargo: Ropa blanca', 2, 2),
+    (23, 'Por encargo', 'Listo', NULL, 'Detalle del encargo: Ropa delicada', 3, 2),
     (24, 'Por encargo', 'Entregado', CURRENT_TIMESTAMP - INTERVAL '8 hours', 'Detalle del encargo: Uniforme escolar', 4, 2),
     (25, 'Por encargo', 'Entregado', CURRENT_TIMESTAMP - INTERVAL '10 hours', 'Detalle del encargo: Camisa', 5, 2),
     (26, 'Por encargo', 'Entregado', CURRENT_TIMESTAMP - INTERVAL '12 hours', 'Detalle del encargo: Pantalón', 6, 2),
@@ -180,7 +180,8 @@ INSERT INTO servicio_producto (id_servicio, id_producto, cantidad, precio_aplica
     (40, 20, 3.00, 95.00);
 
 -- Cada autoservicio se cobra por completo al iniciar el ciclo.
--- Los encargos del 21 al 30 ya tienen pago y los encargos del 31 al 40 siguen pendientes.
+-- Los encargos 21 a 23 están listos y pagados. Los encargos 24 a 30 se pagaron y entregaron.
+-- Los encargos 31 a 40 todavía no tienen pago.
 INSERT INTO pago (id_pago, fecha_pago, metodo_pago, monto, id_servicio, id_cliente) VALUES
     (1, CURRENT_TIMESTAMP - INTERVAL '2 hours', 'Tarjeta', 45.00, 1, 1),
     (2, CURRENT_TIMESTAMP - INTERVAL '4 hours', 'Transferencia', 45.00, 2, 2),
