@@ -109,6 +109,8 @@ class OperacionesController {
                 throw error;
             }
             flash.addFlashAttribute("error", error.getReason());
+        } catch (DataIntegrityViolationException error) {
+            flash.addFlashAttribute("error", "No se pudo actualizar el estado. Revisa el servicio antes de volver a intentarlo.");
         }
         return "redirect:/servicios/" + id;
     }

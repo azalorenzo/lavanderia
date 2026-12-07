@@ -101,6 +101,8 @@ public class lavanderiaController {
             }
         } catch (ResponseStatusException error) {
             flash.addFlashAttribute("error", error.getReason());
+        } catch (DataIntegrityViolationException error) {
+            flash.addFlashAttribute("error", "No se pudo cambiar el método de pago. Revisa el cobro registrado.");
         }
         return new RedirectView("/servicios/" + id, true);
     }

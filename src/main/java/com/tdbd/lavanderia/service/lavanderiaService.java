@@ -190,10 +190,14 @@ public class lavanderiaService {
     // Rúbrica 6.2. El UPDATE dispara la bitácora de pagos en PostgreSQL.
     public boolean corregirMetodoPago(int id, String metodo) {
         validarMetodoPago(metodo);
-        return jdbcTemplate.update("""
-                UPDATE lavanderia.pago SET metodo_pago = ?
-                WHERE id_servicio = ? AND metodo_pago IS DISTINCT FROM ?
-                """, metodo, id, metodo) > 0;
+        try {
+            return jdbcTemplate.update("""
+                    UPDATE lavanderia.pago SET metodo_pago = ?
+                    WHERE id_servicio = ? AND metodo_pago IS DISTINCT FROM ?
+                    """, metodo, id, metodo) > 0;
+        } catch (DataAccessException error) {
+            throw traducirErrorDeOperacion(error);
+        }
     }
 
     void validarMetodoPago(String metodo) {
