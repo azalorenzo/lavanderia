@@ -15,7 +15,6 @@ CREATE TABLE empleado (
     id_empleado SERIAL PRIMARY KEY,
     nombre      VARCHAR(30)  NOT NULL,
     apellidos   VARCHAR(40)  NOT NULL,
-    puesto      VARCHAR(30)  NOT NULL,
     telefono    VARCHAR(15)
 );
 

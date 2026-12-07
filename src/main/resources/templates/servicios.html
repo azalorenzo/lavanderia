@@ -1,26 +1,44 @@
 <!doctype html>
 <html lang="es-MX" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layout :: panel('servicios', 'Servicios', 'Servicios', 'Consulta los lavados por encargo y de autoservicio.', 'Operación', ~{::contenido})}">
+      th:replace="~{layout :: panel('servicios', 'Servicios', 'Registra y da seguimiento a los lavados.', ~{::contenido})}">
 <body>
 <th:block th:fragment="contenido">
-    <section class="panel" aria-label="Lista de servicios">
-        <form id="service-filters" class="filters" role="search">
-            <label class="search-field">
-                <span class="sr-only">Buscar por folio o cliente</span>
-                <svg class="icon" aria-hidden="true"><use href="#icon-search"/></svg>
-                <input type="search" name="query" placeholder="Buscar por folio o cliente">
-            </label>
-            <label class="filter-select"><span>Estado</span><select name="state">
-                <option value="">Todos</option><option value="pending">En cola</option><option value="washing">En proceso</option>
-                <option value="ready">Listo</option><option value="delivered">Entregado</option>
-                <option value="cancelled">Cancelado</option>
-            </select></label>
-        </form>
-        <div id="services-list" th:attr="data-url=@{/api/servicios}" aria-live="polite">
-            <p class="empty-state">Cargando servicios…</p>
+    <section class="panel">
+        <div class="panel-heading">
+            <form class="filters" role="search" method="get" th:action="@{/servicios}">
+                <label>Folio o cliente<input type="search" name="query" th:value="${query}"></label>
+                <label>Estado<select name="estado">
+                    <option value="">Todos</option>
+                    <option th:each="opcion : ${estados}" th:value="${opcion}" th:text="${opcion}"
+                            th:selected="${opcion == estado}"></option>
+                </select></label>
+                <button class="button" type="submit">Filtrar</button>
+                <a class="text-link" th:if="${!query.isBlank() or !estado.isBlank()}" th:href="@{/servicios}">Limpiar</a>
+            </form>
+            <a class="button primary" th:href="@{/servicios/nuevo}">Nuevo servicio</a>
         </div>
-        <p class="panel-footer results-info" id="service-count" aria-live="polite"></p>
+        <div th:replace="~{servicios :: tabla(${servicios}, 'No hay servicios para esta búsqueda.')}"></div>
     </section>
 </th:block>
+
+<div th:fragment="tabla(filas, vacio)">
+    <p th:if="${#lists.isEmpty(filas)}" class="empty" th:text="${vacio}"></p>
+    <div th:unless="${#lists.isEmpty(filas)}" class="table-wrap">
+        <table aria-label="Servicios">
+            <thead><tr><th>Folio</th><th>Cliente</th><th>Tipo</th><th>Estado</th><th>Importe</th><th>Cobro</th></tr></thead>
+            <tbody>
+            <tr th:each="s : ${filas}">
+                <td><a class="text-link" th:href="@{/servicios/{id}(id=${s.id_servicio})}"
+                       th:text="${formato.servicio(s.id_servicio)}"></a></td>
+                <td th:text="${#strings.isEmpty(s.cliente) ? '—' : s.cliente}"></td>
+                <td th:text="${s.tipo}"></td>
+                <td><span class="status" th:text="${s.estado}"></span></td>
+                <td th:text="${formato.dinero(s.total)}"></td>
+                <td th:text="${s.pagado ? 'Pagado' : (s.estado == 'Cancelado' ? '—' : 'Sin pago')}"></td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
 </body>
 </html>

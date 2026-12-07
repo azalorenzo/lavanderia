@@ -1,5 +1,16 @@
 # Lavandería
 
+El proyecto requiere **Java 25 (JDK 25)**.
+
+## Cuentas de prueba
+
+El script 4 crea estas cuentas para iniciar sesión en la aplicación.
+
+| Rol | Usuario | Contraseña |
+| --- | --- | --- |
+| Gerente | `gerente.demo` | `h8vKZNtq61sx7ovd` |
+| Empleado | `empleado.demo` | `6LFGseRCppTWnqe7` |
+
 ## Crear y cargar la base de datos
 
 Ejecuta estos comandos desde la raíz del proyecto con el usuario `postgres`.
@@ -27,3 +38,12 @@ psql -U postgres -d lavanderia_bd -v ON_ERROR_STOP=1 -f "scripts/script 4 - dato
 El script 4 es opcional y se ejecuta una sola vez sobre las tablas vacías.
 
 Si usas pgAdmin, abre el Query Tool de `postgres` y ejecuta `CREATE DATABASE lavanderia_bd;` por separado. Ejecuta el resto del script 1 ahí mismo si faltan los usuarios y roles. Luego abre el Query Tool de `lavanderia_bd` y ejecuta los scripts 2, 3 y 4 en orden.
+
+## Actualizar una base existente
+
+Si la tabla de empleados todavía tiene la columna `puesto`, ejecuta el script 7
+en `lavanderia_bd` antes de iniciar la versión nueva de la aplicación.
+
+```powershell
+psql -U postgres -d lavanderia_bd -v ON_ERROR_STOP=1 -f "scripts/script 7 - quitar puesto de empleado.sql"
+```
