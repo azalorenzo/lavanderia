@@ -50,6 +50,22 @@ public class lavanderiaController {
         return service.obtenerServicios();
     }
 
+    @GetMapping("/api/servicios/listos-pagados")
+    @ResponseBody
+    public List<Map<String, Object>> listarEncargosListosPagados() {
+        return service.obtenerEncargosListosPagados();
+    }
+
+    // Rúbrica 4.2. Muestra en Servicios los encargos que están listos y pagados.
+    @GetMapping("/servicios/listos-pagados")
+    String encargosListosPagados(@AuthenticationPrincipal Cuenta cuenta, Model model) {
+        model.addAttribute("cuenta", cuenta);
+        model.addAttribute("formato", OperacionesController.FORMATO);
+        model.addAttribute("listosPagados", true);
+        model.addAttribute("servicios", service.obtenerEncargosListosPagados());
+        return "servicios";
+    }
+
     @GetMapping("/api/clientes")
     @ResponseBody
     public List<Map<String, Object>> listarClientes() {

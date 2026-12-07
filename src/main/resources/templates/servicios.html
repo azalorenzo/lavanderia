@@ -3,9 +3,15 @@
       th:replace="~{layout :: panel('servicios', 'Servicios', 'Registra y da seguimiento a los lavados.', ~{::contenido})}">
 <body>
 <th:block th:fragment="contenido">
+    <nav class="tabs" aria-label="Vistas de servicios">
+        <a class="button" th:href="@{/servicios}" th:classappend="${listosPagados != true ? 'selected' : ''}"
+           th:attr="aria-current=${listosPagados != true ? 'page' : null}">Todos los servicios</a>
+        <a class="button" th:href="@{/servicios/listos-pagados}" th:classappend="${listosPagados == true ? 'selected' : ''}"
+           th:attr="aria-current=${listosPagados == true ? 'page' : null}">Listos y pagados</a>
+    </nav>
     <section class="panel">
         <div class="panel-heading">
-            <form class="filters" role="search" method="get" th:action="@{/servicios}">
+            <form class="filters" role="search" method="get" th:action="@{/servicios}" th:if="${listosPagados != true}">
                 <label>Folio o cliente<input type="search" name="query" th:value="${query}"></label>
                 <label>Estado<select name="estado">
                     <option value="">Todos</option>
@@ -17,7 +23,7 @@
             </form>
             <a class="button primary" th:href="@{/servicios/nuevo}">Nuevo servicio</a>
         </div>
-        <div th:replace="~{servicios :: tabla(${servicios}, 'No hay servicios para esta búsqueda.')}"></div>
+        <div th:replace="~{servicios :: tabla(${servicios}, ${listosPagados == true ? 'No hay encargos listos y pagados.' : 'No hay servicios para esta búsqueda.'})}"></div>
     </section>
 </th:block>
 

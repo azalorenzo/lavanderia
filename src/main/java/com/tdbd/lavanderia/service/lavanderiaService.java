@@ -80,6 +80,27 @@ public class lavanderiaService {
         return jdbcTemplate.queryForList(sql, "Autoservicio", "Cancelado", "Por encargo", "Cancelado");
     }
 
+    // Rúbrica 4.2. INTERSECT encuentra los encargos listos que ya tienen un pago registrado.
+    public List<Map<String, Object>> obtenerEncargosListosPagados() {
+        String sql = """
+                SELECT s.id_servicio, CONCAT_WS(' ', c.nombre, c.apellidos) AS cliente,
+                       s.tipo, s.estado, p.monto AS total, TRUE AS pagado
+                FROM lavanderia.servicio s
+                JOIN (
+                    SELECT id_servicio
+                    FROM lavanderia.servicio
+                    WHERE tipo = ? AND estado = ?
+                    INTERSECT
+                    SELECT id_servicio
+                    FROM lavanderia.pago
+                ) AS listos_pagados ON listos_pagados.id_servicio = s.id_servicio
+                JOIN lavanderia.pago p ON p.id_servicio = s.id_servicio
+                LEFT JOIN lavanderia.cliente c ON c.id_cliente = s.id_cliente
+                ORDER BY s.id_servicio DESC
+                """;
+        return jdbcTemplate.queryForList(sql, "Por encargo", "Listo");
+    }
+
     public List<Map<String, Object>> obtenerPagosDeHoy() {
         String sql = """
                 SELECT p.id_pago, p.id_servicio, p.metodo_pago, p.monto, p.fecha_pago
